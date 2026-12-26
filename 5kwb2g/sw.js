@@ -1,5 +1,5 @@
 // 🔴 2026-12-26 会員確認の部品を index.html に入れたので、キャッシュ名を変え、古いキャッシュ（v2）を消す
-const CACHE_NAME = 'v3-gate1';
+const CACHE_NAME = 'v3-gate2';
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
