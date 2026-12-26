@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <!-- PWA設定 -->
+    <meta name="application-name" content="40Hz n-back">
+    <meta name="apple-mobile-web-app-title" content="40Hz n-back">
+    
+    <!-- アイコン設定 -->
+    
+    <!-- Chrome/Android用 -->
+    
+    <!-- iOSアイコン -->
+    
+    <!-- テーマカラー -->
+    <meta name="theme-color" content="#1a1a2e">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="./manifest.json" crossorigin="use-credentials">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    
+    <title>40Hz n-back認知トレーニング</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #ffffff;
+            touch-action: none;
+        }
+
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ヘッダー */
+        .app-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo-header {
+            height: 40px;
+            width: auto;
+            margin-right: 15px;
+        }
+
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .menu-toggle {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .menu-toggle:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .menu-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+        }
+
+        .menu-icon span {
+            display: block;
+            height: 2px;
+            background: white;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        /* メインコンテンツ */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ゲームエリア */
+        .game-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 20px;
+        }
+
+        .light-display {
+            width: 300px;
+            height: 300px;
+            max-width: 80vw;
+            max-height: 80vw;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.05) 100%);
+            box-shadow: 0 0 100px rgba(102, 126, 234, 0.2);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* iOS用：will-changeでGPUアクセラレーション有効化 */
+            will-change: background, box-shadow;
+            -webkit-transform: translateZ(0);
+            transform: translateZ(0);
+        }
+
+        .stimulus-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+            z-index: 10;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .stimulus-display.zodiac {
+            width: 100px;
+            height: 100px;
+        }
+
+        .zodiac-icon {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.8));
+        }
+
+        /* コントロールエリア */
+        .controls-area {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+
+        .stop-btn {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            border: none;
+        }
+
+        .match-btn {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            border: none;
+            font-size: 1.2rem;
+            padding: 15px 30px;
+        }
+
+        .mute-btn.active {
+            background: rgba(231, 76, 60, 0.2);
+            border-color: #e74c3c;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 統計表示 */
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* フッター */
+        .app-footer {
+            padding: 15px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* サイドメニュー */
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: -300px;
+            width: 300px;
+            height: 100%;
+            background: rgba(26, 26, 46, 0.98);
+            backdrop-filter: blur(20px);
+            transition: left 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+            box-shadow: 2px 0 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .side-menu.open {
+            left: 0;
+        }
+
+        .menu-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .menu-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .close-menu {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        /* タブナビゲーション */
+        .tab-navigation {
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: 15px;
+            background: none;
+            border: none;
+            border-radius: 0;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 20px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .menu-content {
+            padding: 20px;
+        }
+
+        /* ガイドセクション専用スタイル */
+        .guide-section {
+            margin-bottom: 25px;
+        }
+
+        .guide-section h3 {
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            padding: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .guide-section .icon {
+            font-size: 1.3rem;
+        }
+
+        .guide-section p {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 10px;
+        }
+
+        .example-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+        }
+
+        .brainwave-list {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0;
+        }
+
+        .brainwave-list li {
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mode-card {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 12px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .mode-card h4 {
+            font-size: 1rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode-card p {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        .tips-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .tips-list li {
+            padding: 8px;
+            margin: 5px 0;
+            position: relative;
+            padding-left: 25px;
+            font-size: 0.9rem;
+        }
+
+        .tips-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 8px;
+            color: #2ecc71;
+            font-weight: bold;
+        }
+
+        .warning-box {
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+
+        .warning-box p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.85rem;
+        }
+
+        .effect-timeline {
+            margin: 10px 0;
+        }
+
+        .effect-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            margin: 8px 0;
+            border-left: 3px solid #667eea;
+            border-radius: 5px;
+        }
+
+        .effect-item h5 {
+            font-size: 0.95rem;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .effect-item p {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        .setting-group {
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 6px;
+            padding: 0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+            border-radius: 50%;
+        }
+
+        /* メニューオーバーレイ */
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+
+        .menu-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* カウントダウン */
+        .countdown {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 200px;
+            height: 200px;
+            margin-top: -100px;
+            margin-left: -100px;
+            font-size: 100px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 50px rgba(255, 255, 255, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .countdown.show {
+            display: flex;
+        }
+
+        /* フィードバック */
+        .feedback {
+            position: fixed;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 20px 40px;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 500;
+        }
+
+        .feedback.correct {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+        }
+
+        .feedback.incorrect {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .feedback.show {
+            opacity: 1;
+        }
+
+        /* スプラッシュスクリーン */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 3000;
+            opacity: 1;
+            transition: opacity 0.5s ease;
+        }
+
+        .splash-screen.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-logo {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 30px;
+        }
+
+        .splash-title {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .splash-subtitle {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .splash-copyright {
+            font-size: 0.8rem;
+            color: #666;
+            position: absolute;
+            bottom: 30px;
+        }
+
+        /* レスポンシブ */
+        @media (max-width: 600px) {
+            .app-title {
+                font-size: 1.2rem;
+            }
+            
+            .stimulus-display {
+                font-size: 4rem;
+            }
+            
+            .controls {
+                gap: 8px;
+            }
+            
+            button {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+            
+            .match-btn {
+                padding: 12px 24px;
+                font-size: 1.1rem;
+            }
+            
+            .stat-value {
+                font-size: 1.5rem;
+            }
+        }
+
+        /* フルスクリーン対応 */
+        :fullscreen {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- ヘッダー -->
+        <header class="app-header">
+            <button class="menu-toggle" id="menuToggle">
+                <div class="menu-icon">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </button>
+            <img src="FNT512-transparent.png" alt="FNT Logo" class="logo-header">
+            <h1 class="app-title">40Hz n-back</h1>
+        </header>
+
+        <!-- メインコンテンツ -->
+        <main class="main-content">
+            <div class="game-area">
+                <div class="light-display" id="lightDisplay">
+                    <div class="stimulus-display" id="stimulusDisplay"></div>
+                </div>
+            </div>
+            
+            <div class="controls-area">
+                <div class="controls">
+                    <button class="start-btn" id="startBtn">開始</button>
+                    <button class="stop-btn" id="stopBtn" disabled>停止</button>
+                    <button class="match-btn" id="matchBtn" disabled>マッチ！</button>
+                    <button class="mute-btn" id="muteBtn">音光OFF</button>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">進行状況</div>
+                        <div class="stat-value" id="progress">0/100</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">スコア</div>
+                        <div class="stat-value" id="score">0/20</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">正解率</div>
+                        <div class="stat-value" id="accuracy">0%</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- フッター -->
+        <footer class="app-footer">
+            © 2024 Functional Neuro Training. All rights reserved.
+        </footer>
+
+        <!-- サイドメニュー -->
+        <div class="side-menu" id="sideMenu">
+            <div class="menu-header">
+                <h2 class="menu-title">メニュー</h2>
+                <button class="close-menu" id="closeMenu">×</button>
+            </div>
+            
+            <!-- タブナビゲーション -->
+            <div class="tab-navigation">
+                <button class="tab-button active" data-tab="settings">設定</button>
+                <button class="tab-button" data-tab="guide">ガイド</button>
+            </div>
+            
+            <!-- 設定タブ -->
+            <div class="tab-content active" id="settingsTab">
+                <div class="setting-group">
+                    <label>n-back レベル</label>
+                    <select id="nLevel">
+                        <option value="2" selected>2-back</option>
+                        <option value="3">3-back</option>
+                        <option value="4">4-back</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label>刺激の種類</label>
+                    <select id="stimulusType">
+                        <option value="numbers">数字 (1-9)</option>
+                        <option value="zodiac">干支 (12種)</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label>表示位置</label>
+                    <select id="position">
+                        <option value="fixed">中央固定</option>
+                        <option value="random">ランダム</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label>問題数</label>
+                    <select id="totalCount">
+                        <option value="30">30問（6マッチ）</option>
+                        <option value="50">50問（10マッチ）</option>
+                        <option value="100" selected>100問（20マッチ）</option>
+                    </select>
+                </div>
+                
+                <div class="setting-group">
+                    <label>表示速度: <span id="speedValue">2.0</span>秒</label>
+                    <input type="range" id="speed" min="1" max="4" step="0.5" value="2">
+                </div>
+                
+                <div class="setting-group">
+                    <label>音量: <span id="volumeValue">30</span>%</label>
+                    <input type="range" id="volume" min="0" max="100" value="30">
+                </div>
+            </div>
+            
+            <!-- ガイドタブ -->
+            <div class="tab-content" id="guideTab">
+                <!-- n-backテストとは -->
+                <div class="guide-section">
+                    <h3><span class="icon">📚</span> n-backテストとは？</h3>
+                    <p>「n個前」の情報を覚えているかをテストする記憶力ゲームです。</p>
+                    
+                    <div class="example-box">
+                        <strong>2-backの例:</strong><br>
+                        1回目: 「3」→ 覚える<br>
+                        2回目: 「7」→ 覚える<br>
+                        3回目: 「3」→ 1回目と同じ！マッチ！<br>
+                        4回目: 「5」→ 2回目と違う → スルー
+                    </div>
+                    
+                    <p><strong>認知機能評価の目安:</strong></p>
+                    <ul class="tips-list">
+                        <li>2-back: 平均的な成人レベル</li>
+                        <li>3-back: 高い認知機能</li>
+                        <li>4-back: 非常に優れた認知機能</li>
+                    </ul>
+                </div>
+
+                <!-- 40Hzガンマ波とは -->
+                <div class="guide-section">
+                    <h3><span class="icon">💡</span> 40Hzガンマ波とは？</h3>
+                    <p>脳波の中で最も速い振動で、高度な認知活動時に発生します。</p>
+                    
+                    <ul class="brainwave-list">
+                        <li>デルタ波 (1-4Hz) <span>😴 深い睡眠</span></li>
+                        <li>シータ波 (4-8Hz) <span>🧘 瞑想</span></li>
+                        <li>アルファ波 (8-13Hz) <span>😌 リラックス</span></li>
+                        <li>ベータ波 (13-30Hz) <span>💪 集中</span></li>
+                        <li style="background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.1));">
+                            ガンマ波 (30-100Hz) <span>🧠✨ 高度認知</span>
+                        </li>
+                    </ul>
+                    
+                    <p><strong>40Hzの特別な効果:</strong></p>
+                    <ul class="tips-list">
+                        <li>脳の異なる領域を同期させる</li>
+                        <li>記憶の形成と想起を促進</li>
+                        <li>MIT研究で認知症予防効果を発見</li>
+                        <li>脳の老廃物クリアランス促進</li>
+                    </ul>
+                </div>
+
+                <!-- 実験してみよう -->
+                <div class="guide-section">
+                    <h3><span class="icon">🔬</span> 実験してみよう！</h3>
+                    <p>4つのモードで最高スコアを見つけよう！</p>
+                    
+                    <div class="mode-card">
+                        <h4>モード1️⃣ n-backのみ</h4>
+                        <p>音光OFFで純粋な記憶力テスト。基準スコアを記録。</p>
+                    </div>
+                    
+                    <div class="mode-card">
+                        <h4>モード2️⃣ 光 + n-back</h4>
+                        <p>40Hz点滅光で視覚的に脳を刺激。</p>
+                    </div>
+                    
+                    <div class="mode-card">
+                        <h4>モード3️⃣ 音 + n-back</h4>
+                        <p>40Hz音波で聴覚的に脳を刺激。</p>
+                    </div>
+                    
+                    <div class="mode-card">
+                        <h4>モード4️⃣ フルモード</h4>
+                        <p>全刺激同時使用で最大の脳活性化！</p>
+                    </div>
+                </div>
+
+                <!-- 使い方ガイド -->
+                <div class="guide-section">
+                    <h3><span class="icon">🎮</span> 使い方</h3>
+                    
+                    <p><strong>基本操作:</strong></p>
+                    <ul class="tips-list">
+                        <li>「開始」でゲームスタート</li>
+                        <li>n個前と同じなら「マッチ！」</li>
+                        <li>スペースキーでも反応OK</li>
+                        <li>正解率70%以上を目指そう</li>
+                    </ul>
+                    
+                    <p><strong>レベル別のコツ:</strong></p>
+                    <div class="effect-timeline">
+                        <div class="effect-item">
+                            <h5>初心者 (2-back)</h5>
+                            <p>数字モード、1日10分から始める</p>
+                        </div>
+                        <div class="effect-item">
+                            <h5>中級者 (3-back)</h5>
+                            <p>干支モード、ランダム位置に挑戦</p>
+                        </div>
+                        <div class="effect-item">
+                            <h5>上級者 (4-back)</h5>
+                            <p>速度1.5秒、パーフェクトを狙う</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 期待できる効果 -->
+                <div class="guide-section">
+                    <h3><span class="icon">🏆</span> 期待できる効果</h3>
+                    
+                    <div class="effect-timeline">
+                        <div class="effect-item">
+                            <h5>1-2週間</h5>
+                            <p>集中力向上、反応速度改善</p>
+                        </div>
+                        <div class="effect-item">
+                            <h5>3-4週間</h5>
+                            <p>記憶力向上、マルチタスク能力改善</p>
+                        </div>
+                        <div class="effect-item">
+                            <h5>2ヶ月以上</h5>
+                            <p>全般的認知機能向上、学習効率改善</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 注意事項 -->
+                <div class="guide-section">
+                    <h3><span class="icon">⚠️</span> 注意事項</h3>
+                    
+                    <div class="warning-box">
+                        <p>• 光過敏性の方は光刺激を避けてください</p>
+                        <p>• 疲れたら無理せず休憩を</p>
+                        <p>• 頭痛・めまいを感じたら中止</p>
+                        <p>• 就寝前2時間は避ける（覚醒効果）</p>
+                    </div>
+                </div>
+
+                <!-- フッター情報 -->
+                <div class="guide-section" style="text-align: center; margin-top: 30px;">
+                    <p style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.5);">
+                        Functional Neuro Training (FNT)<br>
+                        科学的根拠に基づく認知トレーニング
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- メニューオーバーレイ -->
+        <div class="menu-overlay" id="menuOverlay"></div>
+
+        <!-- カウントダウン -->
+        <div class="countdown" id="countdown"></div>
+
+        <!-- フィードバック -->
+        <div class="feedback" id="feedback"></div>
+
+        <!-- スプラッシュスクリーン -->
+        <div class="splash-screen" id="splashScreen">
+            <img src="FNT512.png" alt="FNT Logo" class="splash-logo">
+            <div class="splash-title">Functional Neuro Training</div>
+            <div class="splash-subtitle">40Hz n-back</div>
+            <div class="splash-copyright">© 2024 Functional Neuro Training</div>
+        </div>
+    </div>
+
+    <script>
+        // アプリ起動時に全画面化を試みる
+        function enterFullscreen() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(() => {});
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) {
+                elem.msRequestFullscreen();
+            }
+        }
+
+        // アドレスバーを隠す
+        function hideAddressBar() {
+            window.scrollTo(0, 1);
+        }
+
+        window.addEventListener('load', () => {
+            hideAddressBar();
+            // ユーザーインタラクション後に全画面化
+            document.addEventListener('click', enterFullscreen, { once: true });
+        });
+
+        window.addEventListener('resize', hideAddressBar);
+        window.addEventListener('scroll', (e) => {
+            e.preventDefault();
+            window.scrollTo(0, 0);
+        });
+
+        // 横スクロール防止
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // ゲーム変数
+        let audioContext = null;
+        let oscillator = null;
+        let modulatorOsc = null;  // 40Hz変調用オシレーター
+        let gainNode = null;
+        let modulatorGain = null; // 変調用ゲインノード
+        let lightAnimationId = null;  // requestAnimationFrame用に変更
+        let gameInterval = null;
+        let isPlaying = false;
+        let sequence = [];
+        let currentIndex = 0;
+        let nLevel = 2;
+        let score = 0;
+        let correctResponses = 0;
+        let falsePositives = 0;
+        let currentIsMatch = false;
+        let responseGiven = false;
+        let totalCount = 100;
+        let maxScore = 20;
+        let stimulusType = 'numbers';
+        let isMuted = false;
+
+        // 40Hz フリッカー用の状態変数
+        let lightFlashState = {
+            lastToggle: 0,
+            isOn: false
+        };
+
+        // 40Hz用のスタイル定義（事前計算でパフォーマンス向上）
+        const lightStyles = {
+            on: {
+                background: 'radial-gradient(circle, rgba(102, 126, 234, 0.8) 0%, rgba(118, 75, 162, 0.4) 100%)',
+                boxShadow: '0 0 150px rgba(102, 126, 234, 0.6), 0 0 300px rgba(102, 126, 234, 0.3)'
+            },
+            off: {
+                background: 'radial-gradient(circle, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.05) 100%)',
+                boxShadow: '0 0 100px rgba(102, 126, 234, 0.2)'
+            }
+        };
+
+        // 干支データ
+        const zodiacAnimals = [
+            { name: '子(ネズミ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="55" r="20" fill="#888"/><circle cx="35" cy="35" r="8" fill="#888"/><circle cx="65" cy="35" r="8" fill="#888"/><ellipse cx="50" cy="75" rx="15" ry="10" fill="#888"/><circle cx="42" cy="50" r="3" fill="#fff"/><circle cx="58" cy="50" r="3" fill="#fff"/><path d="M 50 55 Q 50 60 45 58" stroke="#fff" fill="none" stroke-width="2"/><path d="M 20 60 Q 10 65 5 55" stroke="#888" fill="none" stroke-width="3"/></svg>' },
+            { name: '丑(ウシ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="60" rx="25" ry="20" fill="#8B4513"/><path d="M 30 45 Q 20 30 25 35" stroke="#8B4513" fill="none" stroke-width="4"/><path d="M 70 45 Q 80 30 75 35" stroke="#8B4513" fill="none" stroke-width="4"/><circle cx="40" cy="55" r="3" fill="#000"/><circle cx="60" cy="55" r="3" fill="#000"/><ellipse cx="50" cy="65" rx="8" ry="5" fill="#FFB6C1"/><circle cx="45" cy="65" r="2" fill="#000"/><circle cx="55" cy="65" r="2" fill="#000"/></svg>' },
+            { name: '寅(トラ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="25" fill="#FF8C00"/><path d="M 30 35 L 35 25 L 40 35" fill="#FF8C00"/><path d="M 60 35 L 65 25 L 70 35" fill="#FF8C00"/><circle cx="40" cy="45" r="3" fill="#000"/><circle cx="60" cy="45" r="3" fill="#000"/><path d="M 50 55 L 45 60 L 55 60 Z" fill="#000"/><path d="M 25 40 L 30 38" stroke="#000" stroke-width="2"/><path d="M 25 45 L 30 45" stroke="#000" stroke-width="2"/><path d="M 25 50 L 30 52" stroke="#000" stroke-width="2"/><path d="M 75 40 L 70 38" stroke="#000" stroke-width="2"/><path d="M 75 45 L 70 45" stroke="#000" stroke-width="2"/><path d="M 75 50 L 70 52" stroke="#000" stroke-width="2"/></svg>' },
+            { name: '卯(ウサギ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="60" rx="20" ry="18" fill="#FFF"/><ellipse cx="40" cy="30" rx="8" ry="20" fill="#FFF"/><ellipse cx="60" cy="30" rx="8" ry="20" fill="#FFF"/><circle cx="42" cy="55" r="3" fill="#FF1493"/><circle cx="58" cy="55" r="3" fill="#FF1493"/><circle cx="50" cy="63" r="2" fill="#FF1493"/><path d="M 45 65 Q 50 68 55 65" stroke="#FF1493" fill="none" stroke-width="1.5"/></svg>' },
+            { name: '辰(リュウ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 30 50 Q 50 30 70 50 Q 60 70 40 70 Q 20 70 30 50" fill="#228B22"/><path d="M 35 40 L 30 35 L 33 40" fill="#228B22"/><path d="M 65 40 L 70 35 L 67 40" fill="#228B22"/><circle cx="40" cy="50" r="3" fill="#FFD700"/><circle cx="60" cy="50" r="3" fill="#FFD700"/><path d="M 45 60 Q 50 65 55 60" stroke="#FFD700" fill="none" stroke-width="2"/><path d="M 15 60 Q 25 55 30 60" stroke="#228B22" fill="none" stroke-width="3"/></svg>' },
+            { name: '巳(ヘビ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M 30 30 Q 70 30 70 50 Q 70 70 30 70 Q 30 50 50 50 Q 70 50 70 30" stroke="#006400" fill="none" stroke-width="8" stroke-linecap="round"/><circle cx="70" cy="30" r="8" fill="#006400"/><circle cx="67" cy="28" r="2" fill="#FFD700"/><circle cx="73" cy="28" r="2" fill="#FFD700"/><path d="M 70 25 L 68 20 M 70 25 L 72 20" stroke="#FF0000" stroke-width="2"/></svg>' },
+            { name: '午(ウマ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="55" rx="20" ry="25" fill="#8B4513"/><path d="M 45 35 Q 50 20 55 35" stroke="#8B4513" fill="#8B4513" stroke-width="5"/><rect x="40" y="20" width="5" height="15" fill="#000"/><rect x="55" y="20" width="5" height="15" fill="#000"/><circle cx="42" cy="45" r="3" fill="#000"/><circle cx="58" cy="45" r="3" fill="#000"/><ellipse cx="50" cy="60" rx="10" ry="7" fill="#654321"/><circle cx="46" cy="60" r="2" fill="#000"/><circle cx="54" cy="60" r="2" fill="#000"/></svg>' },
+            { name: '未(ヒツジ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="35" cy="45" r="8" fill="#FFF" opacity="0.9"/><circle cx="45" cy="40" r="8" fill="#FFF" opacity="0.9"/><circle cx="55" cy="40" r="8" fill="#FFF" opacity="0.9"/><circle cx="65" cy="45" r="8" fill="#FFF" opacity="0.9"/><circle cx="40" cy="55" r="8" fill="#FFF" opacity="0.9"/><circle cx="60" cy="55" r="8" fill="#FFF" opacity="0.9"/><circle cx="50" cy="60" r="8" fill="#FFF" opacity="0.9"/><ellipse cx="50" cy="55" rx="15" ry="12" fill="#FFB6C1"/><circle cx="45" cy="52" r="2" fill="#000"/><circle cx="55" cy="52" r="2" fill="#000"/><path d="M 45 58 Q 50 60 55 58" stroke="#000" fill="none" stroke-width="1.5"/></svg>' },
+            { name: '申(サル)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="20" fill="#8B4513"/><circle cx="35" cy="45" r="10" fill="#D2691E"/><circle cx="65" cy="45" r="10" fill="#D2691E"/><circle cx="40" cy="45" r="3" fill="#000"/><circle cx="60" cy="45" r="3" fill="#000"/><ellipse cx="50" cy="60" rx="12" ry="8" fill="#D2691E"/><path d="M 45 55 Q 50 58 55 55" stroke="#000" fill="none" stroke-width="2"/></svg>' },
+            { name: '酉(トリ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="55" rx="20" ry="25" fill="#DC143C"/><path d="M 50 30 L 45 20 L 50 25 L 55 20 Z" fill="#DC143C"/><path d="M 40 65 L 35 75 M 50 68 L 50 78 M 60 65 L 65 75" stroke="#FFD700" stroke-width="3"/><circle cx="42" cy="45" r="3" fill="#000"/><circle cx="58" cy="45" r="3" fill="#000"/><path d="M 45 50 L 50 55 L 55 50" stroke="#FFD700" fill="none" stroke-width="3"/><ellipse cx="50" cy="60" rx="8" ry="5" fill="#FFD700"/></svg>' },
+            { name: '戌(イヌ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="55" rx="20" ry="18" fill="#8B4513"/><path d="M 30 40 Q 25 30 35 35" fill="#8B4513"/><path d="M 70 40 Q 75 30 65 35" fill="#8B4513"/><circle cx="42" cy="50" r="3" fill="#000"/><circle cx="58" cy="50" r="3" fill="#000"/><ellipse cx="50" cy="62" rx="6" ry="4" fill="#000"/><path d="M 45 65 Q 50 68 55 65" stroke="#FF1493" fill="none" stroke-width="2"/><path d="M 20 70 Q 30 65 25 75" stroke="#8B4513" fill="none" stroke-width="4"/></svg>' },
+            { name: '亥(イノシシ)', svg: '<svg class="zodiac-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="55" rx="25" ry="20" fill="#654321"/><ellipse cx="50" cy="60" rx="12" ry="8" fill="#FFB6C1"/><circle cx="45" cy="60" r="3" fill="#000"/><circle cx="55" cy="60" r="3" fill="#000"/><circle cx="40" cy="48" r="3" fill="#000"/><circle cx="60" cy="48" r="3" fill="#000"/><path d="M 35 65 L 30 70 M 65 65 L 70 70" stroke="#FFF" stroke-width="3"/></svg>' }
+        ];
+
+        // DOM要素
+        const elements = {
+            lightDisplay: document.getElementById('lightDisplay'),
+            stimulusDisplay: document.getElementById('stimulusDisplay'),
+            startBtn: document.getElementById('startBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            matchBtn: document.getElementById('matchBtn'),
+            muteBtn: document.getElementById('muteBtn'),
+            menuToggle: document.getElementById('menuToggle'),
+            sideMenu: document.getElementById('sideMenu'),
+            menuOverlay: document.getElementById('menuOverlay'),
+            closeMenu: document.getElementById('closeMenu'),
+            nLevelSelect: document.getElementById('nLevel'),
+            speedSlider: document.getElementById('speed'),
+            speedValue: document.getElementById('speedValue'),
+            volumeSlider: document.getElementById('volume'),
+            volumeValue: document.getElementById('volumeValue'),
+            positionSelect: document.getElementById('position'),
+            stimulusTypeSelect: document.getElementById('stimulusType'),
+            totalCountSelect: document.getElementById('totalCount'),
+            progressEl: document.getElementById('progress'),
+            scoreEl: document.getElementById('score'),
+            accuracyEl: document.getElementById('accuracy'),
+            countdownEl: document.getElementById('countdown'),
+            feedbackEl: document.getElementById('feedback'),
+            splashScreen: document.getElementById('splashScreen')
+        };
+
+        // タブ切り替え機能を追加
+        function initializeTabs() {
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetTab = button.getAttribute('data-tab');
+                    
+                    // すべてのタブボタンとコンテンツから active クラスを削除
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // クリックされたボタンと対応するコンテンツに active クラスを追加
+                    button.classList.add('active');
+                    if (targetTab === 'settings') {
+                        document.getElementById('settingsTab').classList.add('active');
+                    } else if (targetTab === 'guide') {
+                        document.getElementById('guideTab').classList.add('active');
+                    }
+                });
+            });
+        }
+
+        // メニュー制御
+        function openMenu() {
+            elements.sideMenu.classList.add('open');
+            elements.menuOverlay.classList.add('show');
+        }
+
+        function closeMenu() {
+            elements.sideMenu.classList.remove('open');
+            elements.menuOverlay.classList.remove('show');
+        }
+
+        // イベントリスナー初期化
+        function initializeEventListeners() {
+            elements.startBtn.addEventListener('click', start);
+            elements.stopBtn.addEventListener('click', stop);
+            elements.matchBtn.addEventListener('click', handleMatchResponse);
+            elements.muteBtn.addEventListener('click', toggleMute);
+            elements.menuToggle.addEventListener('click', openMenu);
+            elements.closeMenu.addEventListener('click', closeMenu);
+            elements.menuOverlay.addEventListener('click', closeMenu);
+            
+            elements.nLevelSelect.addEventListener('change', (e) => {
+                nLevel = parseInt(e.target.value);
+            });
+            
+            elements.speedSlider.addEventListener('input', (e) => {
+                elements.speedValue.textContent = e.target.value;
+            });
+            
+            elements.volumeSlider.addEventListener('input', (e) => {
+                elements.volumeValue.textContent = e.target.value;
+                updateVolume();
+            });
+            
+            elements.totalCountSelect.addEventListener('change', (e) => {
+                totalCount = parseInt(e.target.value);
+                maxScore = Math.floor(totalCount / 5);
+            });
+            
+            elements.stimulusTypeSelect.addEventListener('change', (e) => {
+                stimulusType = e.target.value;
+            });
+            
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' && isPlaying && !elements.matchBtn.disabled) {
+                    e.preventDefault();
+                    handleMatchResponse();
+                }
+            });
+        }
+
+        // 音声関数
+        function createBeep(frequency, duration) {
+            if (!audioContext || isMuted) return Promise.resolve();
+            
+            return new Promise((resolve) => {
+                try {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    const now = audioContext.currentTime;
+                    
+                    osc.type = 'sine';
+                    osc.frequency.value = frequency;
+                    
+                    gain.gain.setValueAtTime(0, now);
+                    gain.gain.linearRampToValueAtTime(0.3, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+                    
+                    osc.start(now);
+                    osc.stop(now + duration);
+                    
+                    osc.onended = () => {
+                        gain.disconnect();
+                        resolve();
+                    };
+                } catch (error) {
+                    console.error('Error creating beep:', error);
+                    resolve();
+                }
+            });
+        }
+
+        function updateVolume() {
+            if (gainNode && !isMuted && audioContext) {
+                const volume = elements.volumeSlider.value / 100;
+                // 振幅変調中でもベース音量を調整
+                gainNode.gain.cancelScheduledValues(audioContext.currentTime);
+                gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+            }
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            elements.muteBtn.textContent = isMuted ? '音光ON' : '音光OFF';
+            elements.muteBtn.classList.toggle('active', isMuted);
+            
+            if (isMuted) {
+                stop40HzAudio();
+                stopLightFlashing();
+            } else if (isPlaying) {
+                start40HzAudio();
+                startLightFlashing();
+            }
+        }
+
+        // ====== iOS対応 40Hz 振幅変調音声 ======
+        // 聞こえる周波数を40Hzで変調することで、スピーカーでも40Hzリズムが聞こえる
+        function start40HzAudio() {
+            try {
+                // キャリア周波数（聞こえる音）: 200Hz
+                oscillator = audioContext.createOscillator();
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                
+                // 変調器（40Hz LFO）
+                modulatorOsc = audioContext.createOscillator();
+                modulatorOsc.type = 'sine';
+                modulatorOsc.frequency.setValueAtTime(40, audioContext.currentTime);
+                
+                // LFOのゲイン（変調深度）- 出力を±0.5にする
+                modulatorGain = audioContext.createGain();
+                modulatorGain.gain.setValueAtTime(0.5, audioContext.currentTime);
+                
+                // DCオフセット（0.5を加えて0〜1の範囲にする）
+                const dcOffset = audioContext.createConstantSource();
+                dcOffset.offset.setValueAtTime(0.5, audioContext.currentTime);
+                
+                // 変調されるゲインノード
+                const modulatedGain = audioContext.createGain();
+                modulatedGain.gain.setValueAtTime(0, audioContext.currentTime); // 初期値0
+                
+                // メインのボリューム
+                gainNode = audioContext.createGain();
+                const volume = elements.volumeSlider.value / 100;
+                gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+                
+                // 接続構成:
+                // LFO(40Hz) -> modulatorGain(±0.5) -> modulatedGain.gain
+                // DCオフセット(0.5) -> modulatedGain.gain
+                // 結果: modulatedGain.gain = 0.5 + 0.5*sin(40Hz) = 0〜1で変動
+                
+                modulatorOsc.connect(modulatorGain);
+                modulatorGain.connect(modulatedGain.gain);
+                dcOffset.connect(modulatedGain.gain);
+                
+                // キャリア(200Hz) -> modulatedGain -> gainNode -> 出力
+                oscillator.connect(modulatedGain);
+                modulatedGain.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // 開始
+                modulatorOsc.start();
+                dcOffset.start();
+                oscillator.start();
+                
+                // dcOffsetへの参照を保持（停止時に必要）
+                oscillator._dcOffset = dcOffset;
+                oscillator._modulatedGain = modulatedGain;
+                
+            } catch (error) {
+                console.error('Error starting 40Hz audio:', error);
+            }
+        }
+
+        function stop40HzAudio() {
+            if (oscillator) {
+                try {
+                    if (oscillator._dcOffset) {
+                        oscillator._dcOffset.stop();
+                        oscillator._dcOffset.disconnect();
+                    }
+                    if (oscillator._modulatedGain) {
+                        oscillator._modulatedGain.disconnect();
+                    }
+                    oscillator.stop();
+                    oscillator.disconnect();
+                } catch (e) {}
+                oscillator = null;
+            }
+            if (modulatorOsc) {
+                try {
+                    modulatorOsc.stop();
+                    modulatorOsc.disconnect();
+                } catch (e) {}
+                modulatorOsc = null;
+            }
+            if (modulatorGain) {
+                try {
+                    modulatorGain.disconnect();
+                } catch (e) {}
+                modulatorGain = null;
+            }
+            if (gainNode) {
+                try {
+                    gainNode.disconnect();
+                } catch (e) {}
+                gainNode = null;
+            }
+        }
+
+        // ====== iOS対応 40Hz フリッカー実装 ======
+        // requestAnimationFrame + performance.now() ベース
+        function startLightFlashing() {
+            // 状態をリセット
+            lightFlashState.lastToggle = performance.now();
+            lightFlashState.isOn = false;
+            
+            const toggleInterval = 1000 / 40 / 2; // 12.5ms (40Hz = 25ms周期、ON/OFFで12.5ms)
+            const lightDisplay = elements.lightDisplay;
+            
+            function flashLoop(timestamp) {
+                // 停止チェック
+                if (!isPlaying || isMuted) {
+                    // スタイルをリセット
+                    lightDisplay.style.background = lightStyles.off.background;
+                    lightDisplay.style.boxShadow = lightStyles.off.boxShadow;
+                    return;
+                }
+                
+                // 経過時間をチェックして切り替え
+                const elapsed = timestamp - lightFlashState.lastToggle;
+                
+                if (elapsed >= toggleInterval) {
+                    lightFlashState.isOn = !lightFlashState.isOn;
+                    
+                    // 直接スタイル変更（classList.toggleより高速）
+                    if (lightFlashState.isOn) {
+                        lightDisplay.style.background = lightStyles.on.background;
+                        lightDisplay.style.boxShadow = lightStyles.on.boxShadow;
+                    } else {
+                        lightDisplay.style.background = lightStyles.off.background;
+                        lightDisplay.style.boxShadow = lightStyles.off.boxShadow;
+                    }
+                    
+                    // 次のトグルタイミングを設定
+                    // ドリフト補正: 余った時間を考慮
+                    lightFlashState.lastToggle = timestamp - (elapsed % toggleInterval);
+                }
+                
+                // 次のフレームをリクエスト
+                lightAnimationId = requestAnimationFrame(flashLoop);
+            }
+            
+            // アニメーション開始
+            lightAnimationId = requestAnimationFrame(flashLoop);
+        }
+
+        function stopLightFlashing() {
+            if (lightAnimationId) {
+                cancelAnimationFrame(lightAnimationId);
+                lightAnimationId = null;
+            }
+            
+            // スタイルをリセット（インラインスタイルをクリア）
+            const lightDisplay = elements.lightDisplay;
+            lightDisplay.style.background = '';
+            lightDisplay.style.boxShadow = '';
+            
+            // 状態もリセット
+            lightFlashState.isOn = false;
+        }
+        // ====== iOS対応 40Hz フリッカー実装 ここまで ======
+
+        // ゲーム関数
+        function generateSequence() {
+            sequence = [];
+            const matchPositions = new Set();
+            const maxValue = stimulusType === 'numbers' ? 9 : 12;
+            
+            while (matchPositions.size < maxScore) {
+                const pos = Math.floor(Math.random() * (totalCount - nLevel)) + nLevel;
+                matchPositions.add(pos);
+            }
+            
+            for (let i = 0; i < totalCount; i++) {
+                if (matchPositions.has(i)) {
+                    sequence.push(sequence[i - nLevel]);
+                } else {
+                    let num;
+                    do {
+                        num = Math.floor(Math.random() * maxValue) + 1;
+                    } while (i >= nLevel && num === sequence[i - nLevel]);
+                    sequence.push(num);
+                }
+            }
+        }
+
+        async function startCountdown() {
+            return new Promise((resolve) => {
+                let count = 3;
+                
+                elements.countdownEl.classList.add('show');
+                elements.countdownEl.textContent = count;
+                
+                createBeep(440, 0.2);
+                
+                const interval = setInterval(() => {
+                    count--;
+                    
+                    if (count > 0) {
+                        elements.countdownEl.textContent = count;
+                        const freq = count === 2 ? 523 : 659;
+                        createBeep(freq, 0.2);
+                    } else {
+                        clearInterval(interval);
+                        elements.countdownEl.classList.remove('show');
+                        createBeep(784, 0.2);
+                        resolve();
+                    }
+                }, 1000);
+            });
+        }
+
+        async function start() {
+            if (isPlaying) return;
+            
+            try {
+                // メニューを閉じる
+                closeMenu();
+                
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                if (audioContext.state === 'suspended') {
+                    await audioContext.resume();
+                }
+                
+                if (!isMuted) {
+                    start40HzAudio();
+                    startLightFlashing();
+                }
+                
+                resetGame();
+                generateSequence();
+                
+                isPlaying = true;
+                elements.startBtn.disabled = true;
+                elements.stopBtn.disabled = false;
+                elements.matchBtn.disabled = false;
+                
+                await startCountdown();
+                
+                showNextStimulus();
+                
+            } catch (error) {
+                console.error('Error starting:', error);
+                alert('開始エラー: ' + error.message);
+            }
+        }
+
+        function stop() {
+            if (!isPlaying) return;
+            
+            isPlaying = false;
+            
+            stop40HzAudio();
+            stopLightFlashing();
+            
+            if (gameInterval) {
+                clearTimeout(gameInterval);
+                gameInterval = null;
+            }
+            
+            elements.startBtn.disabled = false;
+            elements.stopBtn.disabled = true;
+            elements.matchBtn.disabled = true;
+            elements.stimulusDisplay.innerHTML = '';
+            
+            if (currentIndex > 0) {
+                showFinalResults();
+            }
+        }
+
+        function resetGame() {
+            currentIndex = 0;
+            score = 0;
+            correctResponses = 0;
+            falsePositives = 0;
+            responseGiven = false;
+            updateStats();
+        }
+
+        function showNextStimulus() {
+            if (!isPlaying || currentIndex >= totalCount) {
+                stop();
+                return;
+            }
+            
+            if (currentIndex > 0 && currentIsMatch && !responseGiven) {
+                // Missed a match
+            }
+            
+            if (currentIndex > 0) {
+                createBeep(600, 0.05);
+            }
+            
+            const currentItem = sequence[currentIndex];
+            
+            if (stimulusType === 'numbers') {
+                elements.stimulusDisplay.innerHTML = currentItem;
+                elements.stimulusDisplay.classList.remove('zodiac');
+            } else {
+                const zodiacIndex = currentItem - 1;
+                elements.stimulusDisplay.innerHTML = zodiacAnimals[zodiacIndex].svg;
+                elements.stimulusDisplay.classList.add('zodiac');
+            }
+            
+            if (elements.positionSelect.value === 'random') {
+                const lightDisplay = elements.lightDisplay;
+                const rect = lightDisplay.getBoundingClientRect();
+                const displaySize = stimulusType === 'numbers' ? 80 : 100;
+                
+                // 光の円の中でランダムな位置を計算
+                const radius = (rect.width / 2) - (displaySize / 2) - 20;
+                const angle = Math.random() * 2 * Math.PI;
+                const r = Math.random() * radius;
+                
+                const x = r * Math.cos(angle);
+                const y = r * Math.sin(angle);
+                
+                elements.stimulusDisplay.style.left = `${50 + (x / rect.width * 100)}%`;
+                elements.stimulusDisplay.style.top = `${50 + (y / rect.height * 100)}%`;
+                elements.stimulusDisplay.style.transform = 'translate(-50%, -50%)';
+            } else {
+                // 中央固定の場合
+                elements.stimulusDisplay.style.left = '50%';
+                elements.stimulusDisplay.style.top = '50%';
+                elements.stimulusDisplay.style.transform = 'translate(-50%, -50%)';
+            }
+            
+            currentIsMatch = false;
+            responseGiven = false;
+            
+            if (currentIndex >= nLevel) {
+                if (currentItem === sequence[currentIndex - nLevel]) {
+                    currentIsMatch = true;
+                }
+            }
+            
+            elements.progressEl.textContent = `${currentIndex + 1}/${totalCount}`;
+            
+            currentIndex++;
+            const speed = parseFloat(elements.speedSlider.value) * 1000;
+            
+            if (isPlaying) {
+                gameInterval = setTimeout(showNextStimulus, speed);
+            }
+        }
+
+        function handleMatchResponse() {
+            if (responseGiven || !isPlaying) return;
+            
+            responseGiven = true;
+            
+            if (currentIsMatch) {
+                correctResponses++;
+                score++;
+                showFeedback('正解！', 'correct');
+                playCorrectSound();
+            } else {
+                falsePositives++;
+                showFeedback('不正解', 'incorrect');
+                playIncorrectSound();
+            }
+            
+            updateStats();
+        }
+
+        async function playCorrectSound() {
+            await createBeep(1000, 0.1);
+            setTimeout(() => createBeep(1200, 0.1), 100);
+        }
+
+        async function playIncorrectSound() {
+            await createBeep(200, 0.3);
+        }
+
+        function showFeedback(message, type) {
+            elements.feedbackEl.textContent = message;
+            elements.feedbackEl.className = `feedback ${type} show`;
+            
+            setTimeout(() => {
+                elements.feedbackEl.classList.remove('show');
+            }, 1000);
+        }
+
+        function updateStats() {
+            elements.scoreEl.textContent = `${score}/${maxScore}`;
+            
+            const totalResponses = correctResponses + falsePositives;
+            const accuracy = totalResponses > 0 
+                ? Math.round((correctResponses / totalResponses) * 100)
+                : 0;
+            elements.accuracyEl.textContent = `${accuracy}%`;
+        }
+
+        async function showFinalResults() {
+            const missed = maxScore - correctResponses;
+            const accuracy = correctResponses + falsePositives > 0 
+                ? Math.round((correctResponses / (correctResponses + falsePositives)) * 100)
+                : 0;
+            
+            if (score === maxScore && falsePositives === 0) {
+                await playFanfare();
+                alert(`🎉 パーフェクト！！ 🎉\n\nスコア: ${score}/${maxScore}\n正解: ${correctResponses}\n見逃し: ${missed}\n誤答: ${falsePositives}\n\n正解率: ${accuracy}%`);
+            } else {
+                alert(`ゲーム終了！\n\nスコア: ${score}/${maxScore}\n正解: ${correctResponses}\n見逃し: ${missed}\n誤答: ${falsePositives}\n\n正解率: ${accuracy}%`);
+            }
+        }
+
+        async function playFanfare() {
+            const notes = [
+                { freq: 523, dur: 0.2 },
+                { freq: 523, dur: 0.1 },
+                { freq: 523, dur: 0.1 },
+                { freq: 659, dur: 0.4 },
+                { freq: 784, dur: 0.2 },
+                { freq: 659, dur: 0.2 },
+                { freq: 784, dur: 0.6 }
+            ];
+            
+            for (const note of notes) {
+                await createBeep(note.freq, note.dur);
+                await new Promise(resolve => setTimeout(resolve, note.dur * 1000));
+            }
+        }
+
+        // Service Worker登録
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(err => console.log('SW registration failed'));
+            });
+        }
+
+        // 初期化
+        initializeEventListeners();
+        initializeTabs(); // タブ機能を初期化
+        
+        // アプリ起動時にスプラッシュスクリーンを表示
+        window.addEventListener('load', () => {
+            // スプラッシュスクリーンを表示
+            elements.splashScreen.classList.remove('hide');
+            
+            // 2秒後に非表示
+            setTimeout(() => {
+                elements.splashScreen.classList.add('hide');
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
